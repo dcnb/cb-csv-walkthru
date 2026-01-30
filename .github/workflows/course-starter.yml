@@ -1,0 +1,39 @@
+name: Start CollectionBuilder Course
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  start_course:
+    name: Create Course Issue
+    runs-on: ubuntu-latest
+    # Only run on the initial commit when repo is created from template
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Initial commit')
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create course issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Check if course issue already exists
+          EXISTING_ISSUE=$(gh issue list --search "Build Your Digital Collection in:title" --json number -q '.[0].number')
+
+          if [ -z "$EXISTING_ISSUE" ]; then
+            # Create the course issue
+            gh issue create \
+              --title "Build Your Digital Collection with CollectionBuilder" \
+              --body "$(cat .github/steps/0-welcome.md)"
+            echo "Course started! Issue created."
+          else
+            echo "Course already started - issue #$EXISTING_ISSUE exists."
+          fi
